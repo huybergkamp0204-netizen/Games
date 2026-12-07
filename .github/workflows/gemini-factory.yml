@@ -10,7 +10,7 @@ on:
       model:
         description: "Mô hình Gemini thực thi"
         required: true
-        default: "gemini-3.8-flash"
+        default: "gemini-4-hydro "
   schedule:
     - cron: "*/20 * * * *"
 
@@ -43,7 +43,7 @@ jobs:
         id: loop
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ github.event.inputs.model || 'gemini-3.8-flash ' }}
+          GEMINI_MODEL: ${{ github.event.inputs.model || 'gemini-4-hydro' }}
           STEPS_LIMIT: ${{ github.event.inputs.steps_per_run || '1' }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
