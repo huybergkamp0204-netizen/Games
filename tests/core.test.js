@@ -1,4 +1,6 @@
 import { CFG, RELEASE_MODE, E_TYPE } from '../src/config/constants.js';
+import { createRng } from '../src/core/rng.js';
+import { clamp, lerp, sweptCircleTOI } from '../src/core/math.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -20,6 +22,66 @@ export function runCoreTests(test, assert) {
     assert.equal(RELEASE_MODE.NOVA, 0);
     assert.equal(Object.keys(E_TYPE).length, 6);
     assert.equal(CFG.HASH_BUCKETS, 4093);
+  });
+
+  test('S1.1: RNG Mulberry32 tất định 100% với cùng seed', () => {
+    const rng1 = createRng(1337);
+    const rng2 = createRng(1337);
+    for (let i = 0; i < 50; i++) {
+      assert.equal(rng1.next(), rng2.next());
+    }
+
+    const rngA = createRng(42);
+    const rngB = createRng(99);
+    assert.notEqual(rngA.next(), rngB.next());
+  });
+
+  test('S1.1: RNG range và int phân bổ trong phạm vi hợp lệ', () => {
+    const rng = createRng(2025);
+    for (let i = 0; i < 100; i++) {
+      const f = rng.range(-5.5, 10.5);
+      assert.ok(f >= -5.5 && f < 10.5);
+
+      const n = rng.int(3, 7);
+      assert.ok(Number.isInteger(n));
+      assert.ok(n >= 3 && n <= 7);
+    }
+  });
+
+  test('S1.1: Math clamp và lerp hoạt động chuẩn xác', () => {
+    assert.equal(clamp(5, 0, 10), 5);
+    assert.equal(clamp(-3, 0, 10), 0);
+    assert.equal(clamp(15, 0, 10), 10);
+
+    assert.equal(lerp(10, 20, 0), 10);
+    assert.equal(lerp(10, 20, 1), 20);
+    assert.equal(lerp(10, 20, 0.5), 15);
+  });
+
+  test('S1.1: SweptCircleTOI giải quyết chính xác va chạm t=0, t=0.5, t=1 và -1', () => {
+    // 1. Chạm ngay tại t = 0 (lồng nhau hoặc tiếp xúc ngay từ đầu)
+    const tImmediate = sweptCircleTOI(0, 0, 10, 0, 5, 4, 0, 4, 0, 5);
+    assert.equal(tImmediate, 0);
+
+    // 2. Va chạm đối đầu tại chính giữa t = 0.5
+    // A từ x=0 đến x=20 (vận tốc +20), B từ x=30 đến x=10 (vận tốc -20). R = 5 + 5 = 10
+    // Tại t=0.5: xA=10, xB=20 -> d = 10 == R
+    const tHeadOn = sweptCircleTOI(0, 0, 20, 0, 5, 30, 0, 10, 0, 5);
+    assert.ok(Math.abs(tHeadOn - 0.5) < 1e-6);
+
+    // 3. Chạm chính xác ở biên t = 1.0
+    // A từ x=0 đến x=10, B đứng yên tại x=12. R = 1 + 1 = 2.
+    // Tại t=1: xA=10, xB=12 -> khoảng cách = 2 == R
+    const tBoundary = sweptCircleTOI(0, 0, 10, 0, 1, 12, 0, 12, 0, 1);
+    assert.ok(Math.abs(tBoundary - 1.0) < 1e-6);
+
+    // 4. Trượt song song không bao giờ chạm -> trả -1
+    const tMiss = sweptCircleTOI(0, 0, 0, 100, 2, 50, 0, 50, 100, 2);
+    assert.equal(tMiss, -1);
+
+    // 5. Chuyển động ra xa nhau -> trả -1
+    const tAway = sweptCircleTOI(0, 0, -50, 0, 5, 20, 0, 70, 0, 5);
+    assert.equal(tAway, -1);
   });
 }
 

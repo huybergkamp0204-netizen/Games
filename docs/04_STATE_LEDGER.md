@@ -12,3 +12,4 @@
 - Tác vụ kế tiếp duy nhất: S1.1 — Tự động thực thi qua `Autonomous Gemini Factory`.
 
 ## Nhật ký Phiên Tự hành
+- [S1.1] PASS (auto, attempt 1): Hoàn thành S1.1: Triển khai src/core/rng.js (Mulberry32 tất định) và src/core/math.js (clamp, lerp, sweptCircleTOI CCD chính xác biên t=0..1, zero-GC), cập nhật bộ test tests/core.test.js đầy đủ ca kiểm thử.

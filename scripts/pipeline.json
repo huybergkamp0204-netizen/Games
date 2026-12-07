@@ -22,7 +22,8 @@
         "src/core/math.js",
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-07T20:28:21.438Z"
     },
     {
       "id": "S1.2",
