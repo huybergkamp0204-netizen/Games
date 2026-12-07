@@ -10,7 +10,7 @@ on:
       model:
         description: "Mô hình Gemini thực thi"
         required: true
-        default: "gemini-4-hydro "
+        default: "gemini-4-hydro"
   schedule:
     - cron: "*/20 * * * *"
 
