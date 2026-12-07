@@ -10,7 +10,7 @@ on:
       model:
         description: "Mô hình Gemini thực thi"
         required: true
-        default: "gemini-4-hydro"
+        default: "gemini-3.8-flash"
   schedule:
     - cron: "*/20 * * * *"
 
@@ -32,6 +32,7 @@ jobs:
       - name: Checkout kho mã nguồn
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Thiết lập Node.js 22
@@ -43,10 +44,11 @@ jobs:
         id: loop
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ github.event.inputs.model || 'gemini-4-hydro' }}
+          GEMINI_MODEL: ${{ github.event.inputs.model || 'gemini-3.8-flash' }}
           STEPS_LIMIT: ${{ github.event.inputs.steps_per_run || '1' }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
+          export GEMINI_MODEL="$(printf '%s' "$GEMINI_MODEL" | tr -d '[:space:]')"
           git config user.name "Gemini Factory Bot"
           git config user.email "bot@vortex-reflect.local"
 
@@ -66,6 +68,7 @@ jobs:
               STEP_TAG=$(node -e "const p=JSON.parse(require('fs').readFileSync('scripts/pipeline.json','utf8')); const d=p.steps.filter(s=>s.done); console.log(d[d.length-1]?.id || 'auto');")
               git add -A
               git commit -m "feat(${STEP_TAG}): auto-built and verified by Gemini"
+              git pull --rebase origin main
               git push origin HEAD:main
             fi
             REMAINING=$(node -e "const p=JSON.parse(require('fs').readFileSync('scripts/pipeline.json','utf8')); console.log(p.steps.filter(s=>!s.done).length);")
@@ -89,14 +92,18 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout bản hoàn thiện
+      - name: Checkout bản hoàn thiện mới nhất
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Thiết lập Node.js 22 & Kiểm định lần cuối
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/core.test.js
+
+      - name: Chạy toàn bộ bộ kiểm thử lõi
+        run: node --test tests/core.test.js
 
       - name: Đóng gói Web Portal ZIP sạch (dưới 200 KB)
         run: |
@@ -112,10 +119,14 @@ jobs:
           path: vortex-reflect-mvp-web.zip
           retention-days: 90
 
-      - name: Xuất bản bản chơi thử lên GitHub Pages
+      - name: Cấu hình GitHub Pages
         uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      - name: Tải gói trang web tĩnh
+        uses: actions/upload-pages-artifact@v3
         with:
           path: "."
-      - id: deployment
+
+      - name: Xuất bản bản chơi thử lên GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
