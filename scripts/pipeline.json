@@ -1,0 +1,323 @@
+{
+  "project": "vortex-reflect",
+  "version": "1.0.0",
+  "constraints": {
+    "maxFileLoc": 180,
+    "maxRetriesPerStep": 3,
+    "maxWebPackageBytes": 204800
+  },
+  "steps": [
+    {
+      "id": "S1.1",
+      "phase": "Pha 1: Tiện ích & SoA",
+      "goal": "Viết src/core/rng.js (Mulberry32 tất định 100%) và src/core/math.js (clamp, lerp, sweptCircleTOI giải phương trình bậc hai CCD chính xác ở biên t=0, t=1, trả -1 khi không chạm). Bổ sung test vào tests/core.test.js.",
+      "readFiles": [
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/core/rng.js",
+        "src/core/math.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S1.2",
+      "phase": "Pha 1: Tiện ích & SoA",
+      "goal": "Viết src/core/pools.js cấp phát tĩnh SoA TypedArrays (1024 bullets, 256 enemies, 1024 particles, 512 pickups, 256 events) với cơ chế swap-remove O(1), 0 cấp phát rác trong vòng lặp nóng. Bổ sung test 10.000 chu kỳ spawn/kill vào tests/core.test.js.",
+      "readFiles": [
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/core/pools.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S1.3",
+      "phase": "Pha 1: Tiện ích & SoA",
+      "goal": "Viết src/core/spatialHash.js dùng cellHead=Int32Array(4093) và next=Int32Array(1280) cùng hàm băm Math.imul, hỗ trợ tọa độ âm/dương, clear/insert/query 0 closure. Bổ sung test 500 thực thể vào tests/core.test.js.",
+      "readFiles": [
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/core/pools.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/core/spatialHash.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S2.1",
+      "phase": "Pha 2: Toán-Vật lý Lõi",
+      "goal": "Viết src/core/vortexPhysics.js thực thi bộ giải Xoáy Rankine Hai Giai đoạn (Symplectic Euler + Khóa cực rho/phi), phản đòn mặc định Reflect Nova 360 độ tiếp tuyến (kèm nhánh Barrier/Laser khi mở thẻ), Quá tải Tumblepop (mất 1 tim + đẩy lùi đạn + bất tử 1.2s) và Cooldown Haste 100/(100+H).",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/core/pools.js"
+      ],
+      "writeFiles": [
+        "src/core/vortexPhysics.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S2.2",
+      "phase": "Pha 2: Toán-Vật lý Lõi",
+      "goal": "Viết src/core/collisionCCD.js dùng SpatialHash + sweptCircleTOI sắp xếp va chạm theo t tăng dần, tính sát thương siêu tuyến tính D_burst(n) và điểm chuỗi S_chain(n), xử lý chạm lõi 6px, nhặt mảnh vỡ, xuyên giáp, nảy tường và nổ lan.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/core/math.js",
+        "src/core/pools.js",
+        "src/core/spatialHash.js"
+      ],
+      "writeFiles": [
+        "src/core/collisionCCD.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S2.3",
+      "phase": "Pha 2: Toán-Vật lý Lõi",
+      "goal": "Bổ sung bộ kiểm thử lõi đầy đủ vào tests/core.test.js: kiểm định 0 NaN trong xoáy Rankine, 0 viên văng khi giật tay 800 px/s, 0% xuyên thấu CCD ở 2400 px/s, kích hoạt Quá tải Tumblepop, công thức Haste và điểm chuỗi Giga Wing.",
+      "readFiles": [
+        "docs/02_MATH_CONTRACTS.md",
+        "src/config/constants.js",
+        "src/core/pools.js",
+        "src/core/spatialHash.js",
+        "src/core/vortexPhysics.js",
+        "src/core/collisionCCD.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S3.1",
+      "phase": "Pha 3: Địch, Trùm & Thẻ",
+      "goal": "Viết src/config/waves.json.js (10 đợt tổng 450 giây, giới thiệu dần 5 mẫu địch và Trùm Đợt 10) và src/config/cards.json.js (đúng 18 thẻ nâng cấp thuộc 4 nhóm khớp 01_GAME_SPEC.md). Bổ sung test kiểm định dữ liệu vào tests/core.test.js.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/config/waves.json.js",
+        "src/config/cards.json.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S3.2a",
+      "phase": "Pha 3: Địch, Trùm & Thẻ",
+      "goal": "Viết src/core/enemyAI.js cho toàn bộ 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER làm giảm tạm 20% bán kính hút, BULWARK giáp nặng) dùng pools + rng tất định. Bổ sung test hành vi 5 mẫu địch vào tests/core.test.js.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/config/waves.json.js",
+        "src/core/pools.js",
+        "src/core/rng.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/core/enemyAI.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S3.2b",
+      "phase": "Pha 3: Địch, Trùm & Thẻ",
+      "goal": "Viết src/core/bossPatterns.js (Trùm Đợt 10 hai pha chuyển tại 50% HP, phá ụ pháo rơi mảnh vỡ) và src/core/roguelite.js (rollCards 3 thẻ không trùng, applyCard cho đủ 18 thẻ, updateMassTier 5 cấp và công thức Zoom/R_suct). Bổ sung test vào tests/core.test.js.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/config/cards.json.js",
+        "src/core/pools.js",
+        "src/core/rng.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/core/bossPatterns.js",
+        "src/core/roguelite.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S3.3",
+      "phase": "Pha 3: Tích hợp Lõi 1",
+      "goal": "Viết src/core/simulation.js điều phối toàn bộ vòng đời ván chơi 10 đợt (createSim, reset, step, pickCard, consumeEvents) kết nối vortexPhysics, collisionCCD, enemyAI, bossPatterns, roguelite. Bổ sung test mô phỏng headless 6.000 tick (100s) tất định 100% vào tests/core.test.js.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/config/waves.json.js",
+        "src/core/vortexPhysics.js",
+        "src/core/collisionCCD.js",
+        "src/core/enemyAI.js",
+        "src/core/bossPatterns.js",
+        "src/core/roguelite.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/core/simulation.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S4.1",
+      "phase": "Pha 4: UX 1 tay & Hình ảnh",
+      "goal": "Viết src/input/touchController.js dùng Pointer Events + setPointerCapture, dịch chuyển 1:1 với độ lệch ngón cái mặc định -64px (đọc từ getOffset), ghi vận tốc vuốt cuối, và dọn sạch trạng thái trên pointerup/pointercancel/lostpointercapture.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js"
+      ],
+      "writeFiles": [
+        "src/input/touchController.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S4.2",
+      "phase": "Pha 4: UX 1 tay & Hình ảnh",
+      "goal": "Viết src/render/spriteCache.js vẽ trước toàn bộ đạn địch lõi trắng viền neon đỏ/tím, đạn phản đòn xanh cyan, 5 mẫu địch + Trùm và hào quang xoáy lên Offscreen/HTML Canvas ẩn một lần lúc khởi tạo để loại bỏ hoàn toàn shadowBlur khỏi render loop.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js"
+      ],
+      "writeFiles": [
+        "src/render/spriteCache.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S4.3",
+      "phase": "Pha 4: UX 1 tay & Hình ảnh",
+      "goal": "Viết src/render/renderer2D.js khởi tạo Canvas 2D { alpha: false }, kẹp dpr <= 2, nội suy vị trí theo alpha cho màn 120 Hz, vẽ vòng cung Diegetic Quá tải/Hồi chiêu quanh hố đen (nhấp nháy đỏ từ 75%), camera Zoom 5 cấp, rung trauma^2 và Hitstop, hỗ trợ công tắc reduceFlash/reduceShake, 0 shadowBlur.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/02_MATH_CONTRACTS.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/core/pools.js",
+        "src/render/spriteCache.js"
+      ],
+      "writeFiles": [
+        "src/render/renderer2D.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S4.4",
+      "phase": "Pha 4: UX 1 tay & Hình ảnh",
+      "goal": "Viết src/render/hudOverlay.js quản lý HUD gọn nhẹ trong #hud-root: điểm số, đợt sóng, tim, nút Pause góc trên phải vùng an toàn, bảng Cài đặt (thanh chỉnh offsetY -80..-48, tắt tiếng, giảm chớp, giảm rung), màn hình chọn 3 thẻ >= 48dp trong vùng ngón cái và màn hình tổng kết/chơi lại 0.5s.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "src/config/cards.json.js"
+      ],
+      "writeFiles": [
+        "src/render/hudOverlay.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S5.1",
+      "phase": "Pha 5: Âm thanh, Tích hợp & Web Portal",
+      "goal": "Viết src/audio/synthAudio.js tổng hợp âm thanh bằng Web Audio API (tiếng rít hút tăng tần số, nổ Reflect Nova, chuỗi điểm tăng tông, cảnh báo quá tải) qua DynamicsCompressorNode chống rè, có sẵn khung loadBank(manifest) nạp OGG/MP3 về sau và triggerHaptic(level) bọc an toàn.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js"
+      ],
+      "writeFiles": [
+        "src/audio/synthAudio.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S5.2",
+      "phase": "Pha 5: Âm thanh, Tích hợp & Web Portal",
+      "goal": "Viết src/platform/sdkBridge.js bọc localStorage an toàn try/catch (lưu bestScore, bestWave, bestChain, settings), cung cấp hàm lifecycle gameplayStart/gameplayStop và 2 móc chờ requestRevive/requestReroll khóa bởi CFG.SDK_HOOKS_ENABLED=false. Bổ sung test vào tests/core.test.js.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "src/config/constants.js",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "src/platform/sdkBridge.js",
+        "tests/core.test.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S5.3",
+      "phase": "Pha 5: Tích hợp Toàn bộ MVP",
+      "goal": "Hoàn thiện src/main.js kết nối toàn bộ simulation, touchController, spriteCache, renderer2D, hudOverlay, synthAudio và sdkBridge trong vòng lặp Fixed Timestep DT=1/60 + nội suy 120 Hz + xử lý visibilitychange + nạp có điều kiện Eruda & PerfHUD khi có ?debug=true.",
+      "readFiles": [
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "index.html",
+        "src/config/constants.js",
+        "src/core/simulation.js",
+        "src/input/touchController.js",
+        "src/render/spriteCache.js",
+        "src/render/renderer2D.js",
+        "src/render/hudOverlay.js",
+        "src/audio/synthAudio.js",
+        "src/platform/sdkBridge.js"
+      ],
+      "writeFiles": [
+        "src/main.js"
+      ],
+      "done": false
+    },
+    {
+      "id": "S5.4",
+      "phase": "Pha 5: Kiểm định & Xuất bản Web Portal",
+      "goal": "Bổ sung ca kiểm thử tích hợp cuối vào tests/core.test.js (xác minh 18 thẻ hoạt động, giả lập vượt qua Đợt 10 có Trùm không ngoại lệ, xác minh không vượt chuẩn) và viết docs/05_WEB_PORTAL_RELEASE.md hướng dẫn xuất bản tệp vortex-reflect-mvp-web.zip lên itch.io, CrazyGames Basic Launch và Poki.",
+      "readFiles": [
+        "docs/00_CONSTITUTION.md",
+        "docs/01_GAME_SPEC.md",
+        "docs/03_MODULE_MAP.md",
+        "docs/04_STATE_LEDGER.md",
+        "tests/core.test.js"
+      ],
+      "writeFiles": [
+        "docs/05_WEB_PORTAL_RELEASE.md",
+        "tests/core.test.js"
+      ],
+      "done": false
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vortex Reflect — Test Runner</title>
+  <style>
+    body { background: #070B12; color: #E6F4FF; font-family: ui-monospace, monospace; padding: 16px; }
+    h1 { font-size: 18px; margin-bottom: 12px; color: #00F0FF; }
+    #summary { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-weight: 700; }
+    .pass { background: #0D2E24; color: #34D399; border: 1px solid #059669; }
+    .fail { background: #331018; color: #FB7185; border: 1px solid #E11D48; }
+    li { list-style: none; padding: 8px 10px; margin-bottom: 6px; border-radius: 6px; font-size: 13px; background: #101826; }
+    .err { color: #FCA5A5; margin-top: 4px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Vortex Reflect — Core Test Runner</h1>
+  <div id="summary">Đang chạy kiểm thử...</div>
+  <ul id="list"></ul>
+  <script type="module">
+    import { runCoreTests } from './core.test.js';
+
+    const assert = {
+      equal(a, b, msg) { if (a !== b) throw new Error(msg || `Expected ${b}, got ${a}`); },
+      ok(v, msg) { if (!v) throw new Error(msg || `Expected truthy, got ${v}`); },
+      near(a, b, eps = 1e-4, msg) { if (Math.abs(a - b) > eps) throw new Error(msg || `|${a} - ${b}| > ${eps}`); }
+    };
+
+    const queue = [];
+    runCoreTests((name, fn) => queue.push({ name, fn }), assert);
+
+    let passed = 0;
+    const t0 = performance.now();
+    const list = document.getElementById('list');
+
+    for (const item of queue) {
+      const li = document.createElement('li');
+      try {
+        await item.fn();
+        passed++;
+        li.textContent = `PASS — ${item.name}`;
+        li.style.borderLeft = '4px solid #34D399';
+      } catch (err) {
+        li.innerHTML = `FAIL — ${item.name}<div class="err">${err.message}</div>`;
+        li.style.borderLeft = '4px solid #FB7185';
+      }
+      list.appendChild(li);
+    }
+
+    const ms = (performance.now() - t0).toFixed(1);
+    const sum = document.getElementById('summary');
+    const allOk = passed === queue.length;
+    sum.className = allOk ? 'pass' : 'fail';
+    sum.textContent = `${allOk ? 'PASS' : 'FAIL'}: ${passed}/${queue.length} ca kiểm thử (${ms} ms)`;
+  </script>
+</body>
+</html>

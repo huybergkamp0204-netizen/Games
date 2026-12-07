@@ -1,0 +1,121 @@
+name: Autonomous Gemini Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps_per_run:
+        description: "Số phiên chạy liên tiếp trong 1 lần bấm (1..6)"
+        required: true
+        default: "3"
+      model:
+        description: "Mô hình Gemini thực thi"
+        required: true
+        default: "gemini-2.5-pro"
+  schedule:
+    - cron: "*/20 * * * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "gemini-factory"
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    outputs:
+      should_package: ${{ steps.loop.outputs.should_package }}
+    steps:
+      - name: Checkout kho mã nguồn
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Thiết lập Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Chạy chuỗi phiên tự động bằng Gemini
+        id: loop
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ github.event.inputs.model || 'gemini-2.5-pro' }}
+          STEPS_LIMIT: ${{ github.event.inputs.steps_per_run || '1' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          git config user.name "Gemini Factory Bot"
+          git config user.email "bot@vortex-reflect.local"
+
+          BEFORE_REMAINING=$(node -e "const p=JSON.parse(require('fs').readFileSync('scripts/pipeline.json','utf8')); console.log(p.steps.filter(s=>!s.done).length);")
+          if [ "$BEFORE_REMAINING" -eq 0 ] && [ "$EVENT_NAME" = "schedule" ]; then
+            echo "Toàn bộ 18 phiên đã hoàn tất. Bỏ qua nhịp cron."
+            echo "should_package=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED="false"
+          for i in $(seq 1 "$STEPS_LIMIT"); do
+            node scripts/gemini-factory.mjs > step.log 2>&1 || { cat step.log; exit 1; }
+            cat step.log
+            if ! git diff --quiet || [ -n "$(git status --porcelain)" ]; then
+              CHANGED="true"
+              STEP_TAG=$(node -e "const p=JSON.parse(require('fs').readFileSync('scripts/pipeline.json','utf8')); const d=p.steps.filter(s=>s.done); console.log(d[d.length-1]?.id || 'auto');")
+              git add -A
+              git commit -m "feat(${STEP_TAG}): auto-built and verified by Gemini"
+              git push origin HEAD:main
+            fi
+            REMAINING=$(node -e "const p=JSON.parse(require('fs').readFileSync('scripts/pipeline.json','utf8')); console.log(p.steps.filter(s=>!s.done).length);")
+            if [ "$REMAINING" -eq 0 ]; then
+              break
+            fi
+          done
+
+          AFTER_REMAINING=$(node -e "const p=JSON.parse(require('fs').readFileSync('scripts/pipeline.json','utf8')); console.log(p.steps.filter(s=>!s.done).length);")
+          if [ "$AFTER_REMAINING" -eq 0 ] && { [ "$CHANGED" = "true" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; }; then
+            echo "should_package=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_package=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  package-and-release:
+    needs: build-and-test
+    if: needs.build-and-test.outputs.should_package == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout bản hoàn thiện
+        uses: actions/checkout@v4
+
+      - name: Thiết lập Node.js 22 & Kiểm định lần cuối
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/core.test.js
+
+      - name: Đóng gói Web Portal ZIP sạch (dưới 200 KB)
+        run: |
+          zip -r vortex-reflect-mvp-web.zip index.html src/
+          SIZE=$(stat -c%s vortex-reflect-mvp-web.zip)
+          echo "Dung lượng gói Web Portal: ${SIZE} bytes"
+          test "$SIZE" -lt 204800
+
+      - name: Xuất gói phát hành lên Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortex-reflect-mvp-web
+          path: vortex-reflect-mvp-web.zip
+          retention-days: 90
+
+      - name: Xuất bản bản chơi thử lên GitHub Pages
+        uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+      - id: deployment
+        uses: actions/deploy-pages@v4

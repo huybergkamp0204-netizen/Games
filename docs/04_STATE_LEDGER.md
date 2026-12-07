@@ -1,0 +1,14 @@
+# 04_STATE_LEDGER — VORTEX REFLECT
+
+- Trạng thái hiện tại: HOÀN TẤT S0.1–S0.4 + CÀI ĐẶT NHÀ MÁY GEMINI TỰ HÀNH.
+- Quyết định cốt lõi đã khóa:
+  - Phản đòn mặc định: Reflect Nova (360 độ tiếp tuyến); Barrier/Laser là thẻ tiến hóa.
+  - Phạt Quá tải: Mất 1 tim + sóng đẩy lùi đạn. Cooldown: thuần né 6px + nhặt mảnh vỡ.
+  - Nội dung MVP: 10 đợt (~9 phút), 5 mẫu địch + 1 Trùm (2 pha) + 18 thẻ nâng cấp.
+  - Hạ tầng: 100% GitHub Web + GitHub Pages + GitHub Actions (`node --test` + `tests/runner.html`).
+  - Âm thanh: Web Audio API + DynamicsCompressorNode + khung nạp OGG/MP3 mở rộng.
+  - Phát hành: Thuần Web Portals (CrazyGames / Poki / itch.io / YT Playables) + SDK Hooks chờ sẵn.
+- Phiên vừa xong: S0.4 PASS (7 tệp nền tảng + 3 tệp Nhà máy Gemini Tự hành).
+- Tác vụ kế tiếp duy nhất: S1.1 — Tự động thực thi qua `Autonomous Gemini Factory`.
+
+## Nhật ký Phiên Tự hành
