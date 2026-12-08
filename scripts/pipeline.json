@@ -39,7 +39,8 @@
         "src/core/pools.js",
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-08T19:19:06.981Z"
     },
     {
       "id": "S1.3",
