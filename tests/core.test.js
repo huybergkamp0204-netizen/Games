@@ -2,6 +2,7 @@ import { CFG, RELEASE_MODE, E_TYPE, EV_TYPE } from '../src/config/constants.js';
 import { createRng } from '../src/core/rng.js';
 import { clamp, lerp, sweptCircleTOI } from '../src/core/math.js';
 import { createPools } from '../src/core/pools.js';
+import { createSpatialHash } from '../src/core/spatialHash.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -60,23 +61,18 @@ export function runCoreTests(test, assert) {
   });
 
   test('S1.1: SweptCircleTOI giải quyết chính xác va chạm t=0, t=0.5, t=1 và -1', () => {
-    // 1. Chạm ngay tại t = 0 (lồng nhau hoặc tiếp xúc ngay từ đầu)
     const tImmediate = sweptCircleTOI(0, 0, 10, 0, 5, 4, 0, 4, 0, 5);
     assert.equal(tImmediate, 0);
 
-    // 2. Va chạm đối đầu tại chính giữa t = 0.5
     const tHeadOn = sweptCircleTOI(0, 0, 20, 0, 5, 30, 0, 10, 0, 5);
     assert.ok(Math.abs(tHeadOn - 0.5) < 1e-6);
 
-    // 3. Chạm chính xác ở biên t = 1.0
     const tBoundary = sweptCircleTOI(0, 0, 10, 0, 1, 12, 0, 12, 0, 1);
     assert.ok(Math.abs(tBoundary - 1.0) < 1e-6);
 
-    // 4. Trượt song song không bao giờ chạm -> trả -1
     const tMiss = sweptCircleTOI(0, 0, 0, 100, 2, 50, 0, 50, 100, 2);
     assert.equal(tMiss, -1);
 
-    // 5. Chuyển động ra xa nhau -> trả -1
     const tAway = sweptCircleTOI(0, 0, -50, 0, 5, 20, 0, 70, 0, 5);
     assert.equal(tAway, -1);
   });
@@ -108,7 +104,6 @@ export function runCoreTests(test, assert) {
     assert.equal(pools.bullets.count, 2);
     pools.killBullet(i0);
     assert.equal(pools.bullets.count, 1);
-    // Phần tử cuối i1 được swap về vị trí 0
     assert.equal(pools.bullets.x[0], 300);
     assert.equal(pools.bullets.y[0], 400);
     assert.equal(pools.bullets.state[0], 2);
@@ -163,7 +158,6 @@ export function runCoreTests(test, assert) {
       }
     }
 
-    // Xác nhận tính toàn vẹn của toàn bộ phần tử còn lại
     for (let i = 0; i < pools.bullets.count; i++) {
       assert.equal(pools.bullets.x[i], idTracker[i]);
     }
@@ -174,6 +168,80 @@ export function runCoreTests(test, assert) {
     assert.equal(pools.particles.count, 0);
     assert.equal(pools.pickups.count, 0);
     assert.equal(pools.events.count, 0);
+  });
+
+  test('S1.3: SpatialHash băm chính xác tọa độ âm/dương và clear/query không rò rỉ', () => {
+    const hash = createSpatialHash(64);
+    hash.insert(1, -120, -80, 5);
+    hash.insert(2, 100, 150, 5);
+
+    let found1 = false;
+    let found2 = false;
+    hash.query(-120, -80, 10, (id) => {
+      if (id === 1) found1 = true;
+      if (id === 2) found2 = true;
+    });
+    assert.equal(found1, true);
+    assert.equal(found2, false);
+
+    hash.clear();
+    let foundAfterClear = false;
+    hash.query(-120, -80, 64, () => { foundAfterClear = true; });
+    assert.equal(foundAfterClear, false);
+  });
+
+  test('S1.3: SpatialHash thử nghiệm với 500 thực thể ngẫu nhiên âm/dương truy vấn chính xác', () => {
+    const hash = createSpatialHash(64);
+    const rng = createRng(777);
+    const ENTITY_COUNT = 500;
+    const posX = new Float32Array(ENTITY_COUNT);
+    const posY = new Float32Array(ENTITY_COUNT);
+
+    for (let i = 0; i < ENTITY_COUNT; i++) {
+      posX[i] = rng.range(-600, 600);
+      posY[i] = rng.range(-600, 600);
+      hash.insert(i, posX[i], posY[i], 4);
+    }
+
+    const qX = posX[42];
+    const qY = posY[42];
+    const qR = 50;
+    let targetFound = false;
+    let queryCount = 0;
+
+    hash.query(qX, qY, qR, (id) => {
+      queryCount++;
+      if (id === 42) targetFound = true;
+      const dx = posX[id] - qX;
+      const dy = posY[id] - qY;
+      const d = Math.hypot(dx, dy);
+      assert.ok(d <= (qR + 64) * Math.SQRT2);
+    });
+
+    assert.equal(targetFound, true);
+    assert.ok(queryCount >= 1 && queryCount < ENTITY_COUNT);
+
+    let farCount = 0;
+    hash.query(99999, 99999, 30, () => { farCount++; });
+    assert.equal(farCount, 0);
+  });
+
+  test('S1.3: SpatialHash xử lý mật độ dồn cục tại cùng một ô và giải quyết va chạm bucket chính xác', () => {
+    const hash = createSpatialHash(64);
+    const ids = [10, 20, 30, 40, 50];
+    for (let i = 0; i < ids.length; i++) {
+      hash.insert(ids[i], -150.2, 75.8, 4);
+    }
+
+    const retrieved = [];
+    hash.query(-150, 75, 10, (id) => {
+      retrieved.push(id);
+    });
+
+    assert.equal(retrieved.length, 5);
+    for (let i = 0; i < ids.length; i++) {
+      assert.ok(retrieved.includes(ids[i]));
+    }
   });
 }
 

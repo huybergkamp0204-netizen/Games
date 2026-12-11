@@ -57,7 +57,8 @@
         "src/core/spatialHash.js",
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-11T00:40:26.869Z"
     },
     {
       "id": "S2.1",

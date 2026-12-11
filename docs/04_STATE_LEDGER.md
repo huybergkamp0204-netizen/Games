@@ -14,3 +14,4 @@
 ## Nhật ký Phiên Tự hành
 - [S1.1] PASS (auto, attempt 1): Hoàn thành S1.1: Triển khai src/core/rng.js (Mulberry32 tất định) và src/core/math.js (clamp, lerp, sweptCircleTOI CCD chính xác biên t=0..1, zero-GC), cập nhật bộ test tests/core.test.js đầy đủ ca kiểm thử.
 - [S1.2] PASS (auto, attempt 1): Hoàn thành Phiên S1.2: Triển khai src/core/pools.js với SoA TypedArrays cấp phát tĩnh (1024 bullets, 256 enemies, 1024 particles, 512 pickups, 256 events), cơ chế swap-remove O(1), 0 GC trong vòng lặp, tệp chỉ 142 LOC. Bổ sung test kiểm chứng 10.000 chu kỳ spawn/kill ngẫu nhiên bảo toàn dữ liệu trong tests/core.test.js.
+- [S1.3] PASS (auto, attempt 2): Sửa triệt để kiểm tra khoảng cách hình học SpatialHash, bổ sung nodeCellX/Y để loại trừ đụng độ bucket hash giữa các cell khác nhau và hoàn thiện S1.3
