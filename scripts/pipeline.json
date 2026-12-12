@@ -74,7 +74,8 @@
       "writeFiles": [
         "src/core/vortexPhysics.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-12T08:00:42.982Z"
     },
     {
       "id": "S2.2",
