@@ -93,7 +93,8 @@
       "writeFiles": [
         "src/core/collisionCCD.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-12T23:44:26.192Z"
     },
     {
       "id": "S2.3",
