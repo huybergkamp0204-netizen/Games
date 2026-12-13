@@ -112,7 +112,8 @@
       "writeFiles": [
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-13T11:00:12.474Z"
     },
     {
       "id": "S3.1",

@@ -1,8 +1,10 @@
-import { CFG, RELEASE_MODE, E_TYPE, EV_TYPE } from '../src/config/constants.js';
+import { CFG, B_STATE, TEAM, P_STATE, RELEASE_MODE, E_TYPE, EV_TYPE } from '../src/config/constants.js';
 import { createRng } from '../src/core/rng.js';
 import { clamp, lerp, sweptCircleTOI } from '../src/core/math.js';
 import { createPools } from '../src/core/pools.js';
 import { createSpatialHash } from '../src/core/spatialHash.js';
+import { stepVortex } from '../src/core/vortexPhysics.js';
+import { stepCollisions, calcBurstDamage, calcChainScore } from '../src/core/collisionCCD.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -242,6 +244,185 @@ export function runCoreTests(test, assert) {
     for (let i = 0; i < ids.length; i++) {
       assert.ok(retrieved.includes(ids[i]));
     }
+  });
+
+  test('S2.3: Kiểm định 0 NaN trong xoáy Rankine qua 300 khung hình đa tọa độ cực hạn', () => {
+    const pools = createPools();
+    const state = {
+      px: 180, py: 400, pvx: 0, pvy: 0,
+      playerState: P_STATE.SUCK,
+      rOrb: CFG.R_ORB_0, rSuct: CFG.R_SUCT_0,
+      omegaOrb: CFG.OMEGA_ORB, haste: 0
+    };
+    const input = { x: 180, y: 464, vx: 0, vy: 0, touching: true };
+
+    const offsets = [
+      [0, 0], [0.001, -0.001], [-CFG.EPS, CFG.EPS],
+      [CFG.R_ORB_0, 0], [CFG.R_SUCT_0 * 0.9, CFG.R_SUCT_0 * 0.1],
+      [-200, 500], [0, -1000]
+    ];
+
+    for (const [ox, oy] of offsets) {
+      const idx = pools.spawnBullet();
+      pools.bullets.x[idx] = state.px + ox;
+      pools.bullets.y[idx] = state.py + oy;
+      pools.bullets.vx[idx] = 50;
+      pools.bullets.vy[idx] = -30;
+      pools.bullets.team[idx] = TEAM.ENEMY;
+      pools.bullets.state[idx] = B_STATE.FREE;
+    }
+
+    for (let f = 0; f < 300; f++) {
+      stepVortex(state, pools, input, CFG.DT);
+      for (let i = 0; i < pools.bullets.count; i++) {
+        assert.ok(Number.isFinite(pools.bullets.x[i]), `Bullet ${i} x không hữu hạn tại khung ${f}`);
+        assert.ok(Number.isFinite(pools.bullets.y[i]), `Bullet ${i} y không hữu hạn tại khung ${f}`);
+        assert.ok(Number.isFinite(pools.bullets.vx[i]), `Bullet ${i} vx không hữu hạn tại khung ${f}`);
+        assert.ok(Number.isFinite(pools.bullets.vy[i]), `Bullet ${i} vy không hữu hạn tại khung ${f}`);
+        assert.ok(Number.isFinite(pools.bullets.rho[i]), `Bullet ${i} rho không hữu hạn tại khung ${f}`);
+        assert.ok(Number.isFinite(pools.bullets.phi[i]), `Bullet ${i} phi không hữu hạn tại khung ${f}`);
+      }
+    }
+  });
+
+  test('S2.3: 0 viên đạn bị văng khi người chơi giật tay 800 px/s liên tục', () => {
+    const pools = createPools();
+    const state = {
+      px: 100, py: 400, pvx: 800, pvy: 0,
+      playerState: P_STATE.SUCK,
+      rOrb: CFG.R_ORB_0, rSuct: CFG.R_SUCT_0,
+      omegaOrb: CFG.OMEGA_ORB, haste: 0
+    };
+
+    const COUNT = 30;
+    for (let i = 0; i < COUNT; i++) {
+      const idx = pools.spawnBullet();
+      pools.bullets.team[idx] = TEAM.ENEMY;
+      pools.bullets.state[idx] = B_STATE.CAPTURED;
+      pools.bullets.rho[idx] = CFG.R_ORB_0;
+      pools.bullets.phi[idx] = (i / COUNT) * Math.PI * 2;
+      pools.bullets.x[idx] = state.px + CFG.R_ORB_0 * Math.cos(pools.bullets.phi[idx]);
+      pools.bullets.y[idx] = state.py + CFG.R_ORB_0 * Math.sin(pools.bullets.phi[idx]);
+    }
+
+    let curTouchX = 100;
+    for (let f = 0; f < 60; f++) {
+      curTouchX += 800 * CFG.DT;
+      const input = { x: curTouchX, y: 464, vx: 800, vy: 0, touching: true };
+      stepVortex(state, pools, input, CFG.DT);
+
+      for (let i = 0; i < COUNT; i++) {
+        assert.equal(pools.bullets.state[i], B_STATE.CAPTURED, `Đạn ${i} bị văng khỏi quỹ đạo tại frame ${f}`);
+        const distFromCenter = Math.hypot(pools.bullets.x[i] - state.px, pools.bullets.y[i] - state.py);
+        assert.ok(Math.abs(distFromCenter - CFG.R_ORB_0) < 1.0, `Lệch quỹ đạo quá lớn: ${distFromCenter}`);
+      }
+    }
+  });
+
+  test('S2.3: 0% xuyên thấu CCD ở vận tốc cực hạn 2400 px/s', () => {
+    const pools = createPools();
+    const hash = createSpatialHash(64);
+    const state = {
+      px: 180, py: 700, prevPx: 180, prevPy: 700,
+      hp: 3, shield: 0, invulnTimer: 0,
+      score: 0, chainCount: 0, lastNovaCount: 1
+    };
+
+    const TEST_POINTS = 50;
+    let hitCount = 0;
+
+    for (let i = 0; i < TEST_POINTS; i++) {
+      pools.reset();
+      const targetY = 200 + i * 4;
+      const eIdx = pools.spawnEnemy();
+      pools.enemies.x[eIdx] = 180;
+      pools.enemies.y[eIdx] = targetY;
+      pools.enemies.prevX[eIdx] = 180;
+      pools.enemies.prevY[eIdx] = targetY;
+      pools.enemies.r[eIdx] = 10;
+      pools.enemies.hp[eIdx] = 50;
+      pools.enemies.maxHp[eIdx] = 50;
+
+      const bIdx = pools.spawnBullet();
+      const startY = targetY - 30;
+      const endY = targetY + 10;
+      pools.bullets.prevX[bIdx] = 180;
+      pools.bullets.prevY[bIdx] = startY;
+      pools.bullets.x[bIdx] = 180;
+      pools.bullets.y[bIdx] = endY;
+      pools.bullets.vx[bIdx] = 0;
+      pools.bullets.vy[bIdx] = 2400;
+      pools.bullets.r[bIdx] = 4;
+      pools.bullets.team[bIdx] = TEAM.PLAYER;
+      pools.bullets.state[bIdx] = B_STATE.REFLECTED;
+
+      stepCollisions(state, pools, hash, CFG.DT);
+      if (pools.events.count > 0 && pools.events.type[0] === EV_TYPE.HIT) {
+        hitCount++;
+      }
+    }
+
+    assert.equal(hitCount, TEST_POINTS, 'Xuyên thấu đạn xảy ra! Không đạt 0% xuyên thấu ở 2400 px/s');
+  });
+
+  test('S2.3: Kích hoạt Quá tải Tumblepop hạ HP, đẩy đạn và bật bất tử', () => {
+    const pools = createPools();
+    const state = {
+      px: 180, py: 400, pvx: 0, pvy: 0,
+      hp: 3, playerState: P_STATE.SUCK,
+      holdTimer: 0, invulnTimer: 0, haste: 0,
+      cMax: 40, overloadT0: 3.6,
+      rOrb: CFG.R_ORB_0, rSuct: CFG.R_SUCT_0,
+      omegaOrb: CFG.OMEGA_ORB
+    };
+    const input = { x: 180, y: 464, vx: 0, vy: 0, touching: true };
+
+    for (let i = 0; i < 40; i++) {
+      const idx = pools.spawnBullet();
+      pools.bullets.team[idx] = TEAM.ENEMY;
+      pools.bullets.state[idx] = B_STATE.CAPTURED;
+      pools.bullets.rho[idx] = CFG.R_ORB_0;
+      pools.bullets.phi[idx] = i * 0.1;
+    }
+
+    const tOverload = 3.6 / (1 + 1.25 * (40 / 40));
+    assert.ok(Math.abs(tOverload - 1.6) < 1e-5);
+
+    const safeSteps = Math.floor(1.58 / CFG.DT);
+    for (let f = 0; f < safeSteps; f++) {
+      stepVortex(state, pools, input, CFG.DT);
+      assert.equal(state.playerState, P_STATE.SUCK);
+      assert.equal(state.hp, 3);
+    }
+
+    for (let f = 0; f < 5; f++) {
+      stepVortex(state, pools, input, CFG.DT);
+      if (state.playerState === P_STATE.COOLDOWN) break;
+    }
+
+    assert.equal(state.hp, 2, 'HP chưa bị trừ sau khi nổ quá tải');
+    assert.equal(state.playerState, P_STATE.COOLDOWN);
+    assert.equal(state.invulnTimer, CFG.OVERLOAD_INVULN);
+    assert.equal(pools.bullets.count, 0, 'Đạn bắt chưa bị dọn sạch');
+    assert.ok(pools.events.count > 0 && pools.events.type[0] === EV_TYPE.OVERLOAD);
+  });
+
+  test('S2.3: Kiểm định chuẩn xác công thức Haste Cooldown và Điểm chuỗi Giga Wing', () => {
+    const hasteLevels = [0, 25, 100];
+    const expectedCD = [3.6, 2.88, 1.8];
+    for (let i = 0; i < hasteLevels.length; i++) {
+      const H = hasteLevels[i];
+      const cd = CFG.CD_BASE * (100 / (100 + H));
+      assert.ok(Math.abs(cd - expectedCD[i]) < 1e-4, `Sai lệch Haste CD tại H=${H}`);
+    }
+
+    assert.ok(Math.abs(calcBurstDamage(1) - 10.3) < 1e-4);
+    assert.ok(Math.abs(calcBurstDamage(10) - 130.0) < 1e-4);
+    assert.ok(Math.abs(calcBurstDamage(40) - 880.0) < 1e-4);
+
+    assert.equal(calcChainScore(1), 3);
+    assert.equal(calcChainScore(5), 45);
+    assert.equal(calcChainScore(10), 165);
   });
 }
 

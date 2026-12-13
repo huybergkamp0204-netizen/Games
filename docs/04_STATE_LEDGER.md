@@ -17,3 +17,4 @@
 - [S1.3] PASS (auto, attempt 2): Sửa triệt để kiểm tra khoảng cách hình học SpatialHash, bổ sung nodeCellX/Y để loại trừ đụng độ bucket hash giữa các cell khác nhau và hoàn thiện S1.3
 - [S2.1] PASS (auto, attempt 2): Viết src/core/vortexPhysics.js tuân thủ nghiêm ngặt 180 dòng LOC (chỉ ~120 dòng), zero-GC, thực thi Symplectic Euler, Rankine vortex hai giai đoạn, Reflect Nova/Barrier, Tumblepop overload và Haste cooldown.
 - [S2.2] PASS (auto, attempt 2): Viết src/core/collisionCCD.js hoàn chỉnh với SpatialHash + CCD sweptCircleTOI, sát thương siêu tuyến tính D_burst(n), điểm chuỗi S_chain(n), chạm lõi 6px, nhặt mảnh vỡ, nảy tường, xuyên giáp và nổ lan, đạt 138 dòng (< 180 dòng) và Zero-GC.
+- [S2.3] PASS (auto, attempt 2): Sửa lỗi so sánh dấu phẩy động trong kiểm thử calcBurstDamage(40) sang delta tolerance (Math.abs < 1e-4) trong tests/core.test.js.
