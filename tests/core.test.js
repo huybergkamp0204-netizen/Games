@@ -1,4 +1,6 @@
 import { CFG, B_STATE, TEAM, P_STATE, RELEASE_MODE, E_TYPE, EV_TYPE } from '../src/config/constants.js';
+import { WAVES } from '../src/config/waves.json.js';
+import { CARDS } from '../src/config/cards.json.js';
 import { createRng } from '../src/core/rng.js';
 import { clamp, lerp, sweptCircleTOI } from '../src/core/math.js';
 import { createPools } from '../src/core/pools.js';
@@ -423,6 +425,77 @@ export function runCoreTests(test, assert) {
     assert.equal(calcChainScore(1), 3);
     assert.equal(calcChainScore(5), 45);
     assert.equal(calcChainScore(10), 165);
+  });
+
+  test('S3.1: WAVES cấu hình chuẩn 10 đợt, tổng 450s, khớp CFG.WAVE_DURATIONS và cấu trúc spawn', () => {
+    assert.equal(Array.isArray(WAVES), true);
+    assert.equal(WAVES.length, 10);
+
+    let sumDuration = 0;
+    const introducedTypes = new Set();
+
+    for (let i = 0; i < WAVES.length; i++) {
+      const w = WAVES[i];
+      assert.equal(w.id, i + 1);
+      assert.equal(w.duration, CFG.WAVE_DURATIONS[i]);
+      sumDuration += w.duration;
+
+      if (i === 9) {
+        assert.equal(w.isBoss, true, 'Đợt 10 phải là đợt Trùm');
+      } else {
+        assert.equal(w.isBoss, false, `Đợt ${w.id} không phải là Trùm`);
+      }
+
+      assert.ok(Array.isArray(w.spawns) && w.spawns.length > 0);
+      for (const sp of w.spawns) {
+        assert.ok(sp.time >= 0 && sp.time < w.duration, `Thời gian spawn không hợp lệ trong đợt ${w.id}`);
+        assert.ok(sp.count > 0, `Số lượng spawn phải > 0 trong đợt ${w.id}`);
+        assert.ok(sp.type >= 0 && sp.type <= E_TYPE.BOSS, `Loại địch không hợp lệ trong đợt ${w.id}`);
+        introducedTypes.add(sp.type);
+      }
+    }
+
+    assert.equal(sumDuration, 450, 'Tổng thời lượng 10 đợt phải đúng 450 giây');
+    assert.equal(introducedTypes.has(E_TYPE.DRONE), true);
+    assert.equal(introducedTypes.has(E_TYPE.SPREADER), true);
+    assert.equal(introducedTypes.has(E_TYPE.SPIRAL), true);
+    assert.equal(introducedTypes.has(E_TYPE.NULLIFIER), true);
+    assert.equal(introducedTypes.has(E_TYPE.BULWARK), true);
+    assert.equal(introducedTypes.has(E_TYPE.BOSS), true);
+  });
+
+  test('S3.1: CARDS cấu hình đúng 18 thẻ nâng cấp thuộc 4 nhóm theo docs/01_GAME_SPEC.md', () => {
+    assert.equal(Array.isArray(CARDS), true);
+    assert.equal(CARDS.length, 18, 'Phải có đúng 18 thẻ nâng cấp');
+
+    const ids = new Set();
+    const groupCounts = { evolve: 0, speed: 0, overload: 0, survival: 0 };
+    const validRarities = new Set(['common', 'uncommon', 'rare']);
+
+    for (const card of CARDS) {
+      assert.ok(typeof card.id === 'string' && card.id.length > 0);
+      assert.equal(ids.has(card.id), false, `ID thẻ trùng lặp: ${card.id}`);
+      ids.add(card.id);
+
+      assert.ok(groupCounts[card.group] !== undefined, `Nhóm không hợp lệ: ${card.group}`);
+      groupCounts[card.group]++;
+
+      assert.ok(validRarities.has(card.rarity), `Độ hiếm không hợp lệ: ${card.rarity}`);
+      assert.ok(typeof card.name === 'string' && card.name.length > 0);
+      assert.ok(typeof card.desc === 'string' && card.desc.length > 0);
+      assert.ok(typeof card.applyKey === 'string' && card.applyKey.length > 0);
+      assert.ok(card.value !== undefined, `Thẻ ${card.id} thiếu value`);
+    }
+
+    assert.equal(groupCounts.evolve, 2, 'Nhóm evolve phải có 2 thẻ hiếm');
+    assert.equal(groupCounts.speed, 4, 'Nhóm speed phải có 4 thẻ');
+    assert.equal(groupCounts.overload, 6, 'Nhóm overload phải có 6 thẻ');
+    assert.equal(groupCounts.survival, 6, 'Nhóm survival phải có 6 thẻ');
+
+    const barrierCard = CARDS.find((c) => c.id === 'reflect_barrier');
+    const laserCard = CARDS.find((c) => c.id === 'reflect_laser');
+    assert.ok(barrierCard && barrierCard.value === RELEASE_MODE.BARRIER);
+    assert.ok(laserCard && laserCard.value === RELEASE_MODE.LASER);
   });
 }
 
