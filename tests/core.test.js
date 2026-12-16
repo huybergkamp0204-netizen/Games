@@ -8,6 +8,8 @@ import { createSpatialHash } from '../src/core/spatialHash.js';
 import { stepVortex } from '../src/core/vortexPhysics.js';
 import { stepCollisions, calcBurstDamage, calcChainScore } from '../src/core/collisionCCD.js';
 import { stepEnemies } from '../src/core/enemyAI.js';
+import { spawnBoss, stepBoss } from '../src/core/bossPatterns.js';
+import { rollCards, applyCard, updateMassTier } from '../src/core/roguelite.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -504,35 +506,30 @@ export function runCoreTests(test, assert) {
     const rng = createRng(42);
     const state = { px: 180, py: 600, rSuct: CFG.R_SUCT_0 };
 
-    // 1. DRONE
     const idDrone = pools.spawnEnemy();
     pools.enemies.type[idDrone] = E_TYPE.DRONE;
     pools.enemies.x[idDrone] = 180;
     pools.enemies.y[idDrone] = 50;
     pools.enemies.timer[idDrone] = 1.95;
 
-    // 2. SPREADER
     const idSpread = pools.spawnEnemy();
     pools.enemies.type[idSpread] = E_TYPE.SPREADER;
     pools.enemies.x[idSpread] = 100;
     pools.enemies.y[idSpread] = 160;
     pools.enemies.timer[idSpread] = 2.38;
 
-    // 3. SPIRAL
     const idSpiral = pools.spawnEnemy();
     pools.enemies.type[idSpiral] = E_TYPE.SPIRAL;
     pools.enemies.x[idSpiral] = 180;
     pools.enemies.y[idSpiral] = 100;
     pools.enemies.timer[idSpiral] = 0.15;
 
-    // 4. NULLIFIER
     const idNull = pools.spawnEnemy();
     pools.enemies.type[idNull] = E_TYPE.NULLIFIER;
     pools.enemies.x[idNull] = 240;
     pools.enemies.y[idNull] = 200;
     pools.enemies.timer[idNull] = 2.78;
 
-    // 5. BULWARK
     const idBulw = pools.spawnEnemy();
     pools.enemies.type[idBulw] = E_TYPE.BULWARK;
     pools.enemies.x[idBulw] = 180;
@@ -544,10 +541,8 @@ export function runCoreTests(test, assert) {
 
     stepEnemies(state, pools, rng, CFG.DT * 4);
 
-    // Kiểm tra đạn được sinh từ cả 5 kẻ địch (1 + 5 + 1 + 1 + 3 = 11 viên đạn)
     assert.equal(pools.bullets.count, 11);
 
-    // Tìm đạn Nullifier (type === 1 và flags === 1)
     let nullBulletFound = false;
     for (let b = 0; b < pools.bullets.count; b++) {
       assert.equal(pools.bullets.team[b], TEAM.ENEMY);
@@ -557,10 +552,123 @@ export function runCoreTests(test, assert) {
     }
     assert.equal(nullBulletFound, true, 'Đạn NULLIFIER phải mang type=1 và flags=1');
 
-    // Kiểm tra tự tiêu hủy khi rơi ra khỏi màn hình
     pools.enemies.y[idDrone] = CFG.WORLD_H + 50;
     stepEnemies(state, pools, rng, CFG.DT);
     assert.equal(pools.enemies.count, 4);
+  });
+
+  test('S3.2b: Boss Đợt 10 hai pha chuyển tại 50% HP và phá ụ pháo rơi mảnh vỡ', () => {
+    const pools = createPools();
+    const rng = createRng(1001);
+    const state = { px: 180, py: 650, rSuct: CFG.R_SUCT_0 };
+
+    const bossId = spawnBoss(state, pools);
+    assert.equal(pools.enemies.count, 3, 'Boss gồm thân chính + 2 ụ pháo');
+    assert.equal(pools.enemies.type[bossId], E_TYPE.BOSS);
+    assert.equal(pools.enemies.flags[bossId], 0);
+    assert.equal(pools.enemies.hp[bossId], 1000);
+    assert.equal(pools.enemies.state[bossId], 0, 'Pha 1 khi HP > 50%');
+
+    for (let f = 0; f < 90; f++) {
+      stepBoss(state, pools, rng, CFG.DT);
+    }
+    assert.ok(pools.bullets.count > 0, 'Ụ pháo hoặc thân boss phải bắn đạn trong Pha 1');
+
+    let turretIdx = -1;
+    for (let i = 0; i < pools.enemies.count; i++) {
+      if (pools.enemies.flags[i] === 1) {
+        turretIdx = i;
+        break;
+      }
+    }
+    assert.ok(turretIdx >= 0, 'Phải tìm thấy ụ pháo');
+    pools.enemies.hp[turretIdx] = 0;
+    const pickupsBefore = pools.pickups.count;
+    stepBoss(state, pools, rng, CFG.DT);
+    assert.ok(pools.pickups.count > pickupsBefore, 'Phá ụ pháo phải rơi mảnh vỡ kinh nghiệm');
+
+    pools.enemies.hp[bossId] = 490;
+    stepBoss(state, pools, rng, CFG.DT);
+    assert.equal(pools.enemies.state[bossId], 1, 'Chuyển sang Pha 2 khi HP <= 50%');
+
+    let remainingTurrets = 0;
+    for (let i = 0; i < pools.enemies.count; i++) {
+      if (pools.enemies.flags[i] !== 0) remainingTurrets++;
+    }
+    assert.equal(remainingTurrets, 0, 'Pha 2 dọn sạch ụ pháo thành mảnh vỡ');
+
+    const bulletsBeforeSpiral = pools.bullets.count;
+    for (let f = 0; f < 10; f++) {
+      stepBoss(state, pools, rng, CFG.DT);
+    }
+    assert.ok(pools.bullets.count > bulletsBeforeSpiral, 'Pha 2 bắn mưa đạn xoắn đôi tốc độ cao');
+  });
+
+  test('S3.2b: Roguelite rollCards 3 thẻ không trùng, applyCard cho 18 thẻ và updateMassTier 5 cấp', () => {
+    const rng = createRng(888);
+    const mockState = {
+      releaseMode: RELEASE_MODE.NOVA,
+      haste: 0,
+      omegaOrb: CFG.OMEGA_ORB,
+      cdRefundOnKill: 0,
+      cMax: CFG.C_MAX_BASE,
+      overloadT0: CFG.OVERLOAD_T0,
+      pierce: 0,
+      wallBounce: 0,
+      chainExplosion: 0,
+      suctRadiusMult: 1,
+      pickupMagnetMult: 1,
+      maxHp: 3,
+      hp: 3,
+      shield: 0,
+      shieldMax: 0,
+      cdShockwave: 0,
+      pickupValueMult: 1,
+      pickedCards: []
+    };
+
+    const outIds = ['', '', ''];
+    for (let i = 0; i < 20; i++) {
+      rollCards(mockState, rng, outIds);
+      assert.equal(outIds.length, 3);
+      assert.notEqual(outIds[0], outIds[1]);
+      assert.notEqual(outIds[1], outIds[2]);
+      assert.notEqual(outIds[0], outIds[2]);
+    }
+
+    for (const card of CARDS) {
+      applyCard(mockState, card.id);
+    }
+    assert.equal(mockState.pickedCards.length, 18, 'Phải áp dụng đủ 18 thẻ nâng cấp');
+    assert.ok(mockState.haste >= 70, 'Haste được cộng dồn từ haste_1 và haste_2');
+    assert.ok(mockState.cMax >= 65, 'Sức chứa cMax tăng thêm 25');
+    assert.equal(mockState.pierce, 1);
+    assert.equal(mockState.wallBounce, 1);
+    assert.equal(mockState.chainExplosion, 1);
+    assert.equal(mockState.maxHp, 4, 'Hồi 1 tim và tăng tim tối đa lên 4');
+    assert.equal(mockState.shield, 1);
+    assert.equal(mockState.cdShockwave, 1);
+
+    const pools = createPools();
+    const pState = { mass: 0, massTier: 0, rOrb: 44, zoom: 1, rSuct: 135 };
+    updateMassTier(pState, pools);
+    assert.equal(pState.massTier, 0);
+    assert.equal(pState.rOrb, 44);
+    assert.equal(pState.zoom, 1.0);
+    assert.equal(pState.rSuct, 135);
+
+    pState.mass = 35;
+    updateMassTier(pState, pools);
+    assert.equal(pState.massTier, 1);
+    assert.equal(pState.rOrb, 54);
+    assert.ok(pools.events.count > 0 && pools.events.type[0] === EV_TYPE.TIER_UP);
+
+    pState.mass = 350;
+    updateMassTier(pState, pools);
+    assert.equal(pState.massTier, 4);
+    assert.equal(pState.rOrb, 88);
+    assert.ok(pState.zoom <= 0.7);
+    assert.ok(pState.rSuct >= 240);
   });
 }
 

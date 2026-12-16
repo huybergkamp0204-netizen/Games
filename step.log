@@ -1,145 +1,157 @@
->>> Bắt đầu phiên tự động: S3.2a — Viết src/core/enemyAI.js cho toàn bộ 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER làm giảm tạm 20% bán kính hút, BULWARK giáp nặng) dùng pools + rng tất định. Bổ sung test hành vi 5 mẫu địch vào tests/core.test.js.
+>>> Bắt đầu phiên tự động: S3.2b — Viết src/core/bossPatterns.js (Trùm Đợt 10 hai pha chuyển tại 50% HP, phá ụ pháo rơi mảnh vỡ) và src/core/roguelite.js (rollCards 3 thẻ không trùng, applyCard cho đủ 18 thẻ, updateMassTier 5 cấp và công thức Zoom/R_suct). Bổ sung test vào tests/core.test.js.
 --- Gọi Gemini (gemini-3.8-flash) lần 1/3 ---
 TAP version 13
 # Subtest: S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học
 ok 1 - S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học
   ---
-  duration_ms: 1.104451
+  duration_ms: 1.17204
   type: 'test'
   ...
 # Subtest: S0.4: Tổng thời lượng 10 đợt sóng bằng đúng 450 giây
 ok 2 - S0.4: Tổng thời lượng 10 đợt sóng bằng đúng 450 giây
   ---
-  duration_ms: 0.217998
+  duration_ms: 0.214531
   type: 'test'
   ...
 # Subtest: S0.4: Đủ 5 mẫu địch + 1 Trùm và chế độ mặc định Reflect Nova
 ok 3 - S0.4: Đủ 5 mẫu địch + 1 Trùm và chế độ mặc định Reflect Nova
   ---
-  duration_ms: 0.118939
+  duration_ms: 0.142006
   type: 'test'
   ...
 # Subtest: S1.1: RNG Mulberry32 tất định 100% với cùng seed
 ok 4 - S1.1: RNG Mulberry32 tất định 100% với cùng seed
   ---
-  duration_ms: 0.35916
+  duration_ms: 1.098973
   type: 'test'
   ...
 # Subtest: S1.1: RNG range và int phân bổ trong phạm vi hợp lệ
 ok 5 - S1.1: RNG range và int phân bổ trong phạm vi hợp lệ
   ---
-  duration_ms: 1.007515
+  duration_ms: 0.308006
   type: 'test'
   ...
 # Subtest: S1.1: Math clamp và lerp hoạt động chuẩn xác
 ok 6 - S1.1: Math clamp và lerp hoạt động chuẩn xác
   ---
-  duration_ms: 0.153431
+  duration_ms: 0.155861
   type: 'test'
   ...
 # Subtest: S1.1: SweptCircleTOI giải quyết chính xác va chạm t=0, t=0.5, t=1 và -1
 ok 7 - S1.1: SweptCircleTOI giải quyết chính xác va chạm t=0, t=0.5, t=1 và -1
   ---
-  duration_ms: 0.181733
+  duration_ms: 0.185457
   type: 'test'
   ...
 # Subtest: S1.2: SoA pools khởi tạo đúng kích thước tĩnh và TypedArray
 ok 8 - S1.2: SoA pools khởi tạo đúng kích thước tĩnh và TypedArray
   ---
-  duration_ms: 0.469626
+  duration_ms: 0.398114
   type: 'test'
   ...
 # Subtest: S1.2: Swap-remove O(1) duy trì tính toàn vẹn của dữ liệu
 ok 9 - S1.2: Swap-remove O(1) duy trì tính toàn vẹn của dữ liệu
   ---
-  duration_ms: 0.494824
+  duration_ms: 0.464438
   type: 'test'
   ...
 # Subtest: S1.2: Pool sự kiện pushEvent và clearEvents
 ok 10 - S1.2: Pool sự kiện pushEvent và clearEvents
   ---
-  duration_ms: 0.600503
+  duration_ms: 0.570566
   type: 'test'
   ...
 # Subtest: S1.2: 10.000 chu kỳ spawn/kill ngẫu nhiên kiểm chứng 0 rò rỉ và tính bất biến cấu trúc
 ok 11 - S1.2: 10.000 chu kỳ spawn/kill ngẫu nhiên kiểm chứng 0 rò rỉ và tính bất biến cấu trúc
   ---
-  duration_ms: 6.231279
+  duration_ms: 6.231486
   type: 'test'
   ...
 # Subtest: S1.3: SpatialHash băm chính xác tọa độ âm/dương và clear/query không rò rỉ
 ok 12 - S1.3: SpatialHash băm chính xác tọa độ âm/dương và clear/query không rò rỉ
   ---
-  duration_ms: 0.47264
+  duration_ms: 0.468916
   type: 'test'
   ...
 # Subtest: S1.3: SpatialHash thử nghiệm với 500 thực thể ngẫu nhiên âm/dương truy vấn chính xác
 ok 13 - S1.3: SpatialHash thử nghiệm với 500 thực thể ngẫu nhiên âm/dương truy vấn chính xác
   ---
-  duration_ms: 0.51876
+  duration_ms: 0.515173
   type: 'test'
   ...
 # Subtest: S1.3: SpatialHash xử lý mật độ dồn cục tại cùng một ô và giải quyết va chạm bucket chính xác
 ok 14 - S1.3: SpatialHash xử lý mật độ dồn cục tại cùng một ô và giải quyết va chạm bucket chính xác
   ---
-  duration_ms: 0.206911
+  duration_ms: 0.207728
   type: 'test'
   ...
 # Subtest: S2.3: Kiểm định 0 NaN trong xoáy Rankine qua 300 khung hình đa tọa độ cực hạn
 ok 15 - S2.3: Kiểm định 0 NaN trong xoáy Rankine qua 300 khung hình đa tọa độ cực hạn
   ---
-  duration_ms: 3.885091
+  duration_ms: 3.974258
   type: 'test'
   ...
 # Subtest: S2.3: 0 viên đạn bị văng khi người chơi giật tay 800 px/s liên tục
 ok 16 - S2.3: 0 viên đạn bị văng khi người chơi giật tay 800 px/s liên tục
   ---
-  duration_ms: 2.457956
+  duration_ms: 2.410696
   type: 'test'
   ...
 # Subtest: S2.3: 0% xuyên thấu CCD ở vận tốc cực hạn 2400 px/s
 ok 17 - S2.3: 0% xuyên thấu CCD ở vận tốc cực hạn 2400 px/s
   ---
-  duration_ms: 0.853954
+  duration_ms: 0.869595
   type: 'test'
   ...
 # Subtest: S2.3: Kích hoạt Quá tải Tumblepop hạ HP, đẩy đạn và bật bất tử
 ok 18 - S2.3: Kích hoạt Quá tải Tumblepop hạ HP, đẩy đạn và bật bất tử
   ---
-  duration_ms: 2.040578
+  duration_ms: 2.064449
   type: 'test'
   ...
 # Subtest: S2.3: Kiểm định chuẩn xác công thức Haste Cooldown và Điểm chuỗi Giga Wing
 ok 19 - S2.3: Kiểm định chuẩn xác công thức Haste Cooldown và Điểm chuỗi Giga Wing
   ---
-  duration_ms: 0.147642
+  duration_ms: 0.1603
   type: 'test'
   ...
 # Subtest: S3.1: WAVES cấu hình chuẩn 10 đợt, tổng 450s, khớp CFG.WAVE_DURATIONS và cấu trúc spawn
 ok 20 - S3.1: WAVES cấu hình chuẩn 10 đợt, tổng 450s, khớp CFG.WAVE_DURATIONS và cấu trúc spawn
   ---
-  duration_ms: 0.301774
+  duration_ms: 0.325328
   type: 'test'
   ...
 # Subtest: S3.1: CARDS cấu hình đúng 18 thẻ nâng cấp thuộc 4 nhóm theo docs/01_GAME_SPEC.md
 ok 21 - S3.1: CARDS cấu hình đúng 18 thẻ nâng cấp thuộc 4 nhóm theo docs/01_GAME_SPEC.md
   ---
-  duration_ms: 0.323477
+  duration_ms: 0.316762
   type: 'test'
   ...
 # Subtest: S3.2a: AI 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER, BULWARK) di chuyển và tạo đạn chuẩn xác
 ok 22 - S3.2a: AI 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER, BULWARK) di chuyển và tạo đạn chuẩn xác
   ---
-  duration_ms: 0.797449
+  duration_ms: 0.777383
   type: 'test'
   ...
-1..22
-# tests 22
+# Subtest: S3.2b: Boss Đợt 10 hai pha chuyển tại 50% HP và phá ụ pháo rơi mảnh vỡ
+ok 23 - S3.2b: Boss Đợt 10 hai pha chuyển tại 50% HP và phá ụ pháo rơi mảnh vỡ
+  ---
+  duration_ms: 0.944705
+  type: 'test'
+  ...
+# Subtest: S3.2b: Roguelite rollCards 3 thẻ không trùng, applyCard cho 18 thẻ và updateMassTier 5 cấp
+ok 24 - S3.2b: Roguelite rollCards 3 thẻ không trùng, applyCard cho 18 thẻ và updateMassTier 5 cấp
+  ---
+  duration_ms: 0.74383
+  type: 'test'
+  ...
+1..24
+# tests 24
 # suites 0
-# pass 22
+# pass 24
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 99.406436
+# duration_ms 103.31992
 

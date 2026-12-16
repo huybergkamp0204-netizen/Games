@@ -173,7 +173,8 @@
         "src/core/roguelite.js",
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-16T23:43:43.838Z"
     },
     {
       "id": "S3.3",

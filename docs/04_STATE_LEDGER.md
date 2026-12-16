@@ -20,3 +20,4 @@
 - [S2.3] PASS (auto, attempt 2): Sửa lỗi so sánh dấu phẩy động trong kiểm thử calcBurstDamage(40) sang delta tolerance (Math.abs < 1e-4) trong tests/core.test.js.
 - [S3.1] PASS (auto, attempt 1): Phiên S3.1: Hoàn thành cấu hình waves.json.js (10 đợt tổng 450s, giới thiệu 5 mẫu địch và Boss đợt 10), cards.json.js (chuẩn 18 thẻ 4 nhóm), bổ sung test kiểm định WAVES & CARDS vào core.test.js.
 - [S3.2a] PASS (auto, attempt 1): Phiên S3.2a: Hoàn thiện src/core/enemyAI.js cho 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER, BULWARK) đạt chuẩn Zero-GC, < 180 dòng, bổ sung test hành vi trong tests/core.test.js.
+- [S3.2b] PASS (auto, attempt 1): Implement S3.2b: bossPatterns.js (2-phase wave 10 boss with scrap drops) and roguelite.js (rollCards, applyCard for 18 cards, updateMassTier 5-tier scaling) with core tests passing 100%
