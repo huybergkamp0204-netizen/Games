@@ -151,7 +151,8 @@
         "src/core/enemyAI.js",
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-16T17:43:56.656Z"
     },
     {
       "id": "S3.2b",

@@ -7,6 +7,7 @@ import { createPools } from '../src/core/pools.js';
 import { createSpatialHash } from '../src/core/spatialHash.js';
 import { stepVortex } from '../src/core/vortexPhysics.js';
 import { stepCollisions, calcBurstDamage, calcChainScore } from '../src/core/collisionCCD.js';
+import { stepEnemies } from '../src/core/enemyAI.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -496,6 +497,70 @@ export function runCoreTests(test, assert) {
     const laserCard = CARDS.find((c) => c.id === 'reflect_laser');
     assert.ok(barrierCard && barrierCard.value === RELEASE_MODE.BARRIER);
     assert.ok(laserCard && laserCard.value === RELEASE_MODE.LASER);
+  });
+
+  test('S3.2a: AI 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER, BULWARK) di chuyển và tạo đạn chuẩn xác', () => {
+    const pools = createPools();
+    const rng = createRng(42);
+    const state = { px: 180, py: 600, rSuct: CFG.R_SUCT_0 };
+
+    // 1. DRONE
+    const idDrone = pools.spawnEnemy();
+    pools.enemies.type[idDrone] = E_TYPE.DRONE;
+    pools.enemies.x[idDrone] = 180;
+    pools.enemies.y[idDrone] = 50;
+    pools.enemies.timer[idDrone] = 1.95;
+
+    // 2. SPREADER
+    const idSpread = pools.spawnEnemy();
+    pools.enemies.type[idSpread] = E_TYPE.SPREADER;
+    pools.enemies.x[idSpread] = 100;
+    pools.enemies.y[idSpread] = 160;
+    pools.enemies.timer[idSpread] = 2.38;
+
+    // 3. SPIRAL
+    const idSpiral = pools.spawnEnemy();
+    pools.enemies.type[idSpiral] = E_TYPE.SPIRAL;
+    pools.enemies.x[idSpiral] = 180;
+    pools.enemies.y[idSpiral] = 100;
+    pools.enemies.timer[idSpiral] = 0.15;
+
+    // 4. NULLIFIER
+    const idNull = pools.spawnEnemy();
+    pools.enemies.type[idNull] = E_TYPE.NULLIFIER;
+    pools.enemies.x[idNull] = 240;
+    pools.enemies.y[idNull] = 200;
+    pools.enemies.timer[idNull] = 2.78;
+
+    // 5. BULWARK
+    const idBulw = pools.spawnEnemy();
+    pools.enemies.type[idBulw] = E_TYPE.BULWARK;
+    pools.enemies.x[idBulw] = 180;
+    pools.enemies.y[idBulw] = 80;
+    pools.enemies.timer[idBulw] = 3.18;
+
+    assert.equal(pools.enemies.count, 5);
+    assert.equal(pools.bullets.count, 0);
+
+    stepEnemies(state, pools, rng, CFG.DT * 4);
+
+    // Kiểm tra đạn được sinh từ cả 5 kẻ địch (1 + 5 + 1 + 1 + 3 = 11 viên đạn)
+    assert.equal(pools.bullets.count, 11);
+
+    // Tìm đạn Nullifier (type === 1 và flags === 1)
+    let nullBulletFound = false;
+    for (let b = 0; b < pools.bullets.count; b++) {
+      assert.equal(pools.bullets.team[b], TEAM.ENEMY);
+      if (pools.bullets.type[b] === 1 && pools.bullets.flags[b] === 1) {
+        nullBulletFound = true;
+      }
+    }
+    assert.equal(nullBulletFound, true, 'Đạn NULLIFIER phải mang type=1 và flags=1');
+
+    // Kiểm tra tự tiêu hủy khi rơi ra khỏi màn hình
+    pools.enemies.y[idDrone] = CFG.WORLD_H + 50;
+    stepEnemies(state, pools, rng, CFG.DT);
+    assert.equal(pools.enemies.count, 4);
   });
 }
 

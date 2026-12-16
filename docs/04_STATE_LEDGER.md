@@ -19,3 +19,4 @@
 - [S2.2] PASS (auto, attempt 2): Viết src/core/collisionCCD.js hoàn chỉnh với SpatialHash + CCD sweptCircleTOI, sát thương siêu tuyến tính D_burst(n), điểm chuỗi S_chain(n), chạm lõi 6px, nhặt mảnh vỡ, nảy tường, xuyên giáp và nổ lan, đạt 138 dòng (< 180 dòng) và Zero-GC.
 - [S2.3] PASS (auto, attempt 2): Sửa lỗi so sánh dấu phẩy động trong kiểm thử calcBurstDamage(40) sang delta tolerance (Math.abs < 1e-4) trong tests/core.test.js.
 - [S3.1] PASS (auto, attempt 1): Phiên S3.1: Hoàn thành cấu hình waves.json.js (10 đợt tổng 450s, giới thiệu 5 mẫu địch và Boss đợt 10), cards.json.js (chuẩn 18 thẻ 4 nhóm), bổ sung test kiểm định WAVES & CARDS vào core.test.js.
+- [S3.2a] PASS (auto, attempt 1): Phiên S3.2a: Hoàn thiện src/core/enemyAI.js cho 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER, BULWARK) đạt chuẩn Zero-GC, < 180 dòng, bổ sung test hành vi trong tests/core.test.js.
