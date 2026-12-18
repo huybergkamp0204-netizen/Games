@@ -197,7 +197,8 @@
         "src/core/simulation.js",
         "tests/core.test.js"
       ],
-      "done": false
+      "done": true,
+      "completedAt": "2026-12-18T13:01:21.320Z"
     },
     {
       "id": "S4.1",

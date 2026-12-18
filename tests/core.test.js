@@ -10,6 +10,7 @@ import { stepCollisions, calcBurstDamage, calcChainScore } from '../src/core/col
 import { stepEnemies } from '../src/core/enemyAI.js';
 import { spawnBoss, stepBoss } from '../src/core/bossPatterns.js';
 import { rollCards, applyCard, updateMassTier } from '../src/core/roguelite.js';
+import { createSim } from '../src/core/simulation.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -669,6 +670,92 @@ export function runCoreTests(test, assert) {
     assert.equal(pState.rOrb, 88);
     assert.ok(pState.zoom <= 0.7);
     assert.ok(pState.rSuct >= 240);
+  });
+
+  test('S3.3: Mô phỏng headless 6.000 tick (100s) tất định 100% không rò rỉ rác/NaN', () => {
+    const simA = createSim(4242);
+    const simB = createSim(4242);
+    const TICKS = 6000;
+    const dummyInput = { x: 180, y: 650, vx: 0, vy: 0, touching: false };
+
+    for (let t = 0; t < TICKS; t++) {
+      const cycle = t % 180;
+      dummyInput.touching = cycle < 130;
+      dummyInput.x = 180 + Math.sin(t * 0.05) * 60;
+      dummyInput.y = 650 + Math.cos(t * 0.03) * 40;
+
+      simA.step(CFG.DT, dummyInput);
+      simB.step(CFG.DT, dummyInput);
+
+      if (simA.state.choosingCard) simA.pickCard(0);
+      if (simB.state.choosingCard) simB.pickCard(0);
+
+      simA.consumeEvents(() => {});
+      simB.consumeEvents(() => {});
+    }
+
+    assert.equal(simA.state.score, simB.state.score, 'Điểm số hai phiên tất định phải bằng nhau');
+    assert.equal(simA.state.wave, simB.state.wave, 'Số wave hai phiên phải bằng nhau');
+    assert.equal(simA.state.hp, simB.state.hp, 'HP hai phiên phải bằng nhau');
+    assert.equal(simA.state.mass, simB.state.mass, 'Mass hai phiên phải bằng nhau');
+    assert.equal(simA.state.px, simB.state.px, 'Tọa độ px hai phiên phải bằng nhau');
+    assert.equal(simA.state.py, simB.state.py, 'Tọa độ py hai phiên phải bằng nhau');
+    assert.equal(simA.pools.bullets.count, simB.pools.bullets.count, 'Số lượng đạn phải bằng nhau');
+    assert.equal(simA.pools.enemies.count, simB.pools.enemies.count, 'Số lượng địch phải bằng nhau');
+    assert.equal(simA.pools.pickups.count, simB.pools.pickups.count, 'Số lượng pickup phải bằng nhau');
+
+    assert.ok(Number.isFinite(simA.state.px));
+    assert.ok(Number.isFinite(simA.state.py));
+    assert.ok(Number.isFinite(simA.state.score));
+    assert.ok(Number.isFinite(simA.state.mass));
+    for (let i = 0; i < simA.pools.bullets.count; i++) {
+      assert.ok(Number.isFinite(simA.pools.bullets.x[i]));
+      assert.ok(Number.isFinite(simA.pools.bullets.y[i]));
+    }
+    for (let i = 0; i < simA.pools.enemies.count; i++) {
+      assert.ok(Number.isFinite(simA.pools.enemies.x[i]));
+      assert.ok(Number.isFinite(simA.pools.enemies.y[i]));
+    }
+
+    assert.ok(simA.state.wave >= 2, 'Sau 100s mô phỏng phải đạt ít nhất wave 2');
+    assert.ok(simA.state.score > 0, 'Phải ghi được điểm qua các đợt diệt địch');
+
+    simA.reset(9999);
+    assert.equal(simA.state.wave, 0);
+    assert.equal(simA.state.score, 0);
+    assert.equal(simA.state.mass, 0);
+    assert.equal(simA.pools.bullets.count, 0);
+    assert.equal(simA.pools.enemies.count, 0);
+    assert.equal(simA.pools.pickups.count, 0);
+  });
+
+  test('S3.3b: Kiểm tra giao diện điều phối simulation: consumeEvents, pickCard và reset', () => {
+    const sim = createSim(777);
+    assert.ok(typeof sim.step === 'function');
+    assert.ok(typeof sim.reset === 'function');
+    assert.ok(typeof sim.pickCard === 'function');
+    assert.ok(typeof sim.consumeEvents === 'function');
+
+    sim.pools.pushEvent(EV_TYPE.CAPTURE, 1, 2, 3);
+    let evCount = 0;
+    sim.consumeEvents((type, a, b, c) => {
+      evCount++;
+      assert.equal(type, EV_TYPE.CAPTURE);
+      assert.equal(a, 1);
+    });
+    assert.equal(evCount, 1);
+    assert.equal(sim.pools.events.count, 0, 'consumeEvents phải làm rỗng pool sự kiện');
+
+    sim.state.choosingCard = true;
+    sim.state.cardChoices[0] = 'haste_1';
+    sim.pickCard(0);
+    assert.equal(sim.state.choosingCard, false);
+    assert.equal(sim.state.haste, 25);
+    assert.equal(sim.state.wave, 1);
+
+    sim.reset(123);
+    assert.equal(sim.state.haste, 0);
+    assert.equal(sim.state.wave, 0);
   });
 }
 
