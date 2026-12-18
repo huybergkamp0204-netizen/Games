@@ -22,3 +22,4 @@
 - [S3.2a] PASS (auto, attempt 1): Phiên S3.2a: Hoàn thiện src/core/enemyAI.js cho 5 mẫu địch (DRONE, SPREADER, SPIRAL, NULLIFIER, BULWARK) đạt chuẩn Zero-GC, < 180 dòng, bổ sung test hành vi trong tests/core.test.js.
 - [S3.2b] PASS (auto, attempt 1): Implement S3.2b: bossPatterns.js (2-phase wave 10 boss with scrap drops) and roguelite.js (rollCards, applyCard for 18 cards, updateMassTier 5-tier scaling) with core tests passing 100%
 - [S3.3] PASS (auto, attempt 2): Hoàn thành S3.3: Viết src/core/simulation.js điều phối toàn bộ vòng đời 10 đợt sóng và sửa lỗi test mô phỏng headless 6.000 tick tất định 100%
+- [S4.1] PASS (auto, attempt 1): Viết src/input/touchController.js hỗ trợ Pointer Events + setPointerCapture, dịch chuyển 1:1 kèm bù trừ ngón cái getOffset, tính vận tốc vuốt EMA và giải phóng trạng thái an toàn.
