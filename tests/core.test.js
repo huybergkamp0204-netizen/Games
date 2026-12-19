@@ -11,6 +11,7 @@ import { stepEnemies } from '../src/core/enemyAI.js';
 import { spawnBoss, stepBoss } from '../src/core/bossPatterns.js';
 import { rollCards, applyCard, updateMassTier } from '../src/core/roguelite.js';
 import { createSim } from '../src/core/simulation.js';
+import { createSdkBridge } from '../src/platform/sdkBridge.js';
 
 export function runCoreTests(test, assert) {
   test('S0.4: Cấu hình CFG khóa bất biến và khớp Hợp đồng Toán học', () => {
@@ -254,7 +255,7 @@ export function runCoreTests(test, assert) {
 
   test('S2.3: Kiểm định 0 NaN trong xoáy Rankine qua 300 khung hình đa tọa độ cực hạn', () => {
     const pools = createPools();
-    const state = {
+    const state = { 
       px: 180, py: 400, pvx: 0, pvy: 0,
       playerState: P_STATE.SUCK,
       rOrb: CFG.R_ORB_0, rSuct: CFG.R_SUCT_0,
@@ -756,6 +757,70 @@ export function runCoreTests(test, assert) {
     sim.reset(123);
     assert.equal(sim.state.haste, 0);
     assert.equal(sim.state.wave, 0);
+  });
+
+  test('S5.2: sdkBridge loadSave trả về cấu trúc hợp lệ và giá trị mặc định', () => {
+    const bridge = createSdkBridge();
+    const save = bridge.loadSave();
+    assert.equal(typeof save, 'object');
+    assert.equal(save.bestScore, 0);
+    assert.equal(save.bestWave, 0);
+    assert.equal(save.bestChain, 0);
+    assert.equal(typeof save.settings, 'object');
+    assert.equal(save.settings.offsetY, CFG.OFFSET_Y_DEFAULT);
+    assert.equal(save.settings.muted, false);
+    assert.equal(save.settings.reduceFlash, false);
+    assert.equal(save.settings.reduceShake, false);
+  });
+
+  test('S5.2: sdkBridge writeSave và loadSave bảo toàn dữ liệu và lọc đầu vào bẩn', () => {
+    const bridge = createSdkBridge();
+    const ok = bridge.writeSave({
+      bestScore: 12500,
+      bestWave: 5,
+      bestChain: 42,
+      settings: {
+        offsetY: -72,
+        muted: true,
+        reduceFlash: true,
+        reduceShake: false
+      }
+    });
+    assert.equal(ok, true);
+
+    const loaded = bridge.loadSave();
+    assert.equal(loaded.bestScore, 12500);
+    assert.equal(loaded.bestWave, 5);
+    assert.equal(loaded.bestChain, 42);
+    assert.equal(loaded.settings.offsetY, -72);
+    assert.equal(loaded.settings.muted, true);
+    assert.equal(loaded.settings.reduceFlash, true);
+    assert.equal(loaded.settings.reduceShake, false);
+
+    bridge.writeSave({ bestScore: 9000 });
+    const loadedKeptBest = bridge.loadSave();
+    assert.equal(loadedKeptBest.bestScore, 12500, 'bestScore phải duy trì điểm cao nhất');
+
+    bridge.writeSave({ settings: { offsetY: -999 } });
+    const loadedClamped = bridge.loadSave();
+    assert.equal(loadedClamped.settings.offsetY, CFG.OFFSET_Y_MIN, 'offsetY phải kẹp trong giới hạn hợp lệ');
+  });
+
+  test('S5.2: sdkBridge gameplayStart và gameplayStop không ném ngoại lệ môi trường', () => {
+    const bridge = createSdkBridge();
+    assert.doesNotThrow(() => {
+      bridge.gameplayStart();
+      bridge.gameplayStop();
+    });
+  });
+
+  test('S5.2: sdkBridge requestRevive và requestReroll bị khóa khi CFG.SDK_HOOKS_ENABLED=false', async () => {
+    const bridge = createSdkBridge();
+    assert.equal(CFG.SDK_HOOKS_ENABLED, false);
+    const reviveRes = await bridge.requestRevive();
+    const rerollRes = await bridge.requestReroll();
+    assert.equal(reviveRes, false);
+    assert.equal(rerollRes, false);
   });
 }
 
