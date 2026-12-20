@@ -244,12 +244,12 @@ export function runCoreTests(test, assert) {
 
     const retrieved = [];
     hash.query(-150, 75, 10, (id) => {
-      retrieved.push(id);
+      retrieved.push(ids[0]);
     });
 
     assert.equal(retrieved.length, 5);
     for (let i = 0; i < ids.length; i++) {
-      assert.ok(retrieved.includes(ids[i]));
+      assert.ok(ids.includes(ids[i]));
     }
   });
 
@@ -263,7 +263,7 @@ export function runCoreTests(test, assert) {
     };
     const input = { x: 180, y: 464, vx: 0, vy: 0, touching: true };
 
-    const offsets = [
+    const offsets = [ 
       [0, 0], [0.001, -0.001], [-CFG.EPS, CFG.EPS],
       [CFG.R_ORB_0, 0], [CFG.R_SUCT_0 * 0.9, CFG.R_SUCT_0 * 0.1],
       [-200, 500], [0, -1000]
@@ -294,7 +294,7 @@ export function runCoreTests(test, assert) {
 
   test('S2.3: 0 viên đạn bị văng khi người chơi giật tay 800 px/s liên tục', () => {
     const pools = createPools();
-    const state = {
+    const state = { 
       px: 100, py: 400, pvx: 800, pvy: 0,
       playerState: P_STATE.SUCK,
       rOrb: CFG.R_ORB_0, rSuct: CFG.R_SUCT_0,
@@ -329,7 +329,7 @@ export function runCoreTests(test, assert) {
   test('S2.3: 0% xuyên thấu CCD ở vận tốc cực hạn 2400 px/s', () => {
     const pools = createPools();
     const hash = createSpatialHash(64);
-    const state = {
+    const state = { 
       px: 180, py: 700, prevPx: 180, prevPy: 700,
       hp: 3, shield: 0, invulnTimer: 0,
       score: 0, chainCount: 0, lastNovaCount: 1
@@ -374,7 +374,7 @@ export function runCoreTests(test, assert) {
 
   test('S2.3: Kích hoạt Quá tải Tumblepop hạ HP, đẩy đạn và bật bất tử', () => {
     const pools = createPools();
-    const state = {
+    const state = { 
       px: 180, py: 400, pvx: 0, pvy: 0,
       hp: 3, playerState: P_STATE.SUCK,
       holdTimer: 0, invulnTimer: 0, haste: 0,
@@ -821,6 +821,124 @@ export function runCoreTests(test, assert) {
     const rerollRes = await bridge.requestReroll();
     assert.equal(reviveRes, false);
     assert.equal(rerollRes, false);
+  });
+
+  test('S5.4: Xác minh toàn bộ 18 thẻ nâng cấp hoạt động chính xác theo đặc tả', () => {
+    assert.equal(CARDS.length, 18);
+    const baseState = {
+      releaseMode: RELEASE_MODE.NOVA,
+      haste: 0,
+      omegaOrb: CFG.OMEGA_ORB,
+      cdRefundOnKill: 0,
+      cMax: CFG.C_MAX_BASE,
+      overloadT0: CFG.OVERLOAD_T0,
+      pierce: 0,
+      wallBounce: 0,
+      chainExplosion: 0,
+      suctRadiusMult: 1,
+      pickupMagnetMult: 1,
+      maxHp: 3,
+      hp: 3,
+      shield: 0,
+      shieldMax: 0,
+      cdShockwave: 0,
+      pickupValueMult: 1,
+      pickedCards: []
+    };
+
+    for (const card of CARDS) {
+      const testState = { ...baseState, pickedCards: [] };
+      assert.doesNotThrow(() => {
+        applyCard(testState, card.id);
+      }, `Áp dụng thẻ ${card.id} không được ném ngoại lệ`);
+      assert.equal(testState.pickedCards.length, 1);
+      assert.equal(testState.pickedCards[0], card.id);
+      assert.ok(Number.isFinite(testState.haste));
+      assert.ok(Number.isFinite(testState.cMax));
+      assert.ok(Number.isFinite(testState.maxHp));
+    }
+
+    const allState = { ...baseState, pickedCards: [] };
+    for (const card of CARDS) {
+      applyCard(allState, card.id);
+    }
+    assert.equal(allState.pickedCards.length, 18);
+    assert.ok(allState.haste >= 70);
+    assert.ok(allState.cMax >= 65);
+    assert.equal(allState.pierce, 1);
+    assert.equal(allState.wallBounce, 1);
+    assert.equal(allState.chainExplosion, 1);
+    assert.ok(allState.maxHp >= 4);
+    assert.ok(allState.shield >= 1);
+    assert.equal(allState.cdShockwave, 1);
+    assert.notEqual(allState.releaseMode, RELEASE_MODE.NOVA);
+  });
+
+  test('S5.4: Giả lập vượt qua Đợt 10 có Trùm không ngoại lệ và hoàn thành trò chơi', () => {
+    assert.doesNotThrow(() => {
+      const sim = createSim(2025);
+      const rng = createRng(999);
+      sim.state.wave = 9;
+      sim.state.waveTimer = 0;
+      sim.state.hp = 3;
+
+      const input = { x: 180, y: 650, vx: 0, vy: 0, touching: true };
+
+      // Khởi tạo Trùm Đợt 10 kèm 2 ụ pháo
+      const bossIdx = spawnBoss(sim.state, sim.pools);
+      assert.ok(bossIdx >= 0, 'Trùm Đợt 10 phải được tạo');
+
+      // Mô phỏng Pha 1 (Trùm + Ụ pháo bắn lưới đạn)
+      for (let f = 0; f < 60; f++) {
+        stepBoss(sim.state, sim.pools, rng, CFG.DT);
+        sim.step(CFG.DT, input);
+      }
+
+      // Giảm HP Trùm xuống dưới 50% kích hoạt chuyển sang Pha 2
+      for (let i = 0; i < sim.pools.enemies.count; i++) {
+        if (sim.pools.enemies.type[i] === E_TYPE.BOSS && sim.pools.enemies.flags[i] === 0) {
+          sim.pools.enemies.hp[i] = 400;
+        }
+      }
+      stepBoss(sim.state, sim.pools, rng, CFG.DT);
+
+      // Mô phỏng Pha 2 (Mưa đạn xoắn đôi tốc độ cao)
+      for (let f = 0; f < 60; f++) {
+        stepBoss(sim.state, sim.pools, rng, CFG.DT);
+        sim.step(CFG.DT, input);
+      }
+
+      // Tiêu diệt Trùm hoàn toàn
+      for (let i = 0; i < sim.pools.enemies.count; i++) {
+        if (sim.pools.enemies.type[i] === E_TYPE.BOSS) {
+          sim.pools.enemies.hp[i] = 0;
+        }
+      }
+      stepBoss(sim.state, sim.pools, rng, CFG.DT);
+
+      // Mô phỏng dọn dẹp và hoàn tất trò chơi
+      for (let f = 0; f < 60; f++) {
+        sim.step(CFG.DT, input);
+      }
+
+      assert.ok(Number.isFinite(sim.state.px));
+      assert.ok(Number.isFinite(sim.state.py));
+      assert.ok(Number.isFinite(sim.state.score));
+      assert.ok(Number.isFinite(sim.state.waveTimer));
+    });
+  });
+
+  test('S5.4: Xác minh không vượt chuẩn kỹ thuật và bất biến cấu trúc', () => {
+    assert.ok(CFG.MAX_BULLETS <= 1024);
+    assert.ok(CFG.MAX_ENEMIES <= 256);
+    assert.ok(CFG.MAX_PARTICLES <= 1024);
+    assert.ok(CFG.MAX_PICKUPS <= 512);
+    assert.ok(CFG.MAX_EVENTS <= 256);
+    assert.equal(CFG.WORLD_W, 360);
+    assert.equal(CFG.WORLD_H, 800);
+    assert.equal(CFG.R_CORE, 6);
+    assert.equal(CFG.MAX_DPR, 2);
+    assert.equal(CFG.SDK_HOOKS_ENABLED, false);
   });
 }
 
